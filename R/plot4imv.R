@@ -3,21 +3,24 @@
 #' This function calculates the average IMV across all folds and creates a bar chart
 #' for the item-level IMVs. The scale-level IMV is included as a note in the plot.
 #'
-#' @param imvres Matrix or vector. Output from the `imvsem` or `imv_baseline` function.
+#' @param imvres Matrix (output of [imvsem()]) or a named vector of IMV values
+#'   with an element `"all"` (one fold).
 #' @return A ggplot object showing the item-level IMV bar chart.
 #'
 #' @examples
-#' # In-sample prediction IMV values
+#' # Example IMV result
 #' imvres <- as.matrix(t(c(ad1 = 0.02, ad2 = 0.03, ad3 = 0.05, ad4 = 0.01, all = 0.03)))
-#' plot(imvres)
+#' plot4imv(imvres)
 #'
 #' @import ggplot2
 #' @export
 plot4imv <- function(imvres) {
 
+  if (is.null(dim(imvres))) imvres <- t(as.matrix(imvres))   # named vector: one fold
   imvres_df <- as.data.frame(imvres)
-  colnames(imvres_df)[ncol(imvres_df)] <- "fold" # Rename the last column as "fold"
-  avg_imv <- colMeans(imvres_df[, -ncol(imvres_df)]) # Exclude "fold" column for averaging
+  # Average over folds, excluding the "fold" column if present
+  # (folds without a prediction, NA, are left out, as in summary_imvsem())
+  avg_imv <- colMeans(imvres_df[, colnames(imvres_df) != "fold", drop = FALSE], na.rm = TRUE)
 
   # Convert to a data frame for plotting
   avg_imv_df <- data.frame("Variable" = names(avg_imv), "IMV" = avg_imv)
@@ -33,9 +36,6 @@ plot4imv <- function(imvres) {
   # Create bar chart for item-level IMVs
   p_item <- ggplot(item_level, aes(x = .data$Variable, y = .data$IMV)) +
     geom_bar(stat = "identity", fill = "steelblue", alpha = 0.8) +
-  #  geom_hline(yintercept = threshold_item, linetype = "dashed", color = "red") +
-  #  annotate("text", x = 1, y = threshold_item + 0.005,
-  #           label = paste("Threshold =", threshold_item), color = "red", hjust = 0) +
     labs(title = "Average Item-Level IMV",
          subtitle = scale_note,
          x = "Item",

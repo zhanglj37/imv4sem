@@ -7,15 +7,20 @@
 summary_imvsem(object, ...)
 }
 \arguments{
-\item{object}{Matrix or data frame. The output from the `imvsem` or `imv_baseline` function.}
+\item{object}{Matrix or data frame. The output of \code{\link[=imvsem]{imvsem()}}.}
 
 \item{...}{Additional arguments (not used).}
 }
 \value{
-A list of class `summary_imvsem` containing the following components:
-\item{scale_imv}{Scale-level IMV (average of the `all` column).}
+A list of class \code{summary_imvsem} containing the following components:
+\item{scale_imv}{Scale-level IMV (average of the \code{all} column).}
 \item{item_level_imv}{A data frame with item-level IMVs and their names.}
 \item{n_items}{The number of item-level IMVs.}
+\item{integration}{The integration method used for each model (from the
+attribute \code{"integration"} of the \code{\link[=imvsem]{imvsem()}} result; \code{NULL} if absent),
+e.g. \code{"sparse_grid"}, \code{"genz_bretz"}, or both with the number of folds.}
+\item{n_folds, n_folds_used}{The number of folds, and the number of folds
+with a scale-level IMV (folds that are \code{NA} are left out of the averages).}
 }
 \description{
 This function provides a summary of IMV values for a given object.
@@ -23,7 +28,7 @@ This function provides a summary of IMV values for a given object.
 \examples{
 # Example IMV result
 imvres <- as.matrix(t(c(ad1 = 0.02, ad2 = 0.03, ad3 = 0.05, ad4 = 0.01, all = 0.03)))
-summary_imvsem <- summary(imvres)
-print(summary_imvsem)
+imv_summary <- summary_imvsem(imvres)
+print(imv_summary)
 
 }

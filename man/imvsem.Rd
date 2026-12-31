@@ -4,29 +4,94 @@
 \alias{imvsem}
 \title{Calculate IMV Using Two Models}
 \usage{
-imvsem(model1, model2 = NULL, vary, data, seed = 1234, nfold = 5)
+imvsem(
+  model1,
+  model2 = NULL,
+  vary,
+  data,
+  seed = 1234,
+  nfold = 5,
+  integration = c("auto", "sparse_grid", "genz_bretz"),
+  cores = 2
+)
 }
 \arguments{
 \item{model1}{Character. The first model (lavaan syntax).}
 
 \item{model2}{Character. The second model (lavaan syntax).
-when model2 = NULL, the comparison will be conducted between model1 and a baaseline model}
+when model2 = NULL, the comparison will be conducted between model1 and a baseline prevalence model}
 
-\item{vary}{Character vector. Names of observed variables.}
+\item{vary}{Character vector. Names of the items whose responses are
+predicted and scored (all must be columns of \code{data} and observed variables
+of the models).}
 
-\item{data}{Data frame. The dataset used for training/testing.}
+\item{data}{Data frame (or matrix) with the item responses, coded 0/1 (or
+\code{NA}). Items are matched by name.}
 
-\item{seed}{Integer. Seed for random sampling (default = `1234`).}
+\item{seed}{Integer. Seed for the fold assignment (default = \code{1234}).}
 
-\item{nfold}{Integer. Number of folds for cross-validation (default = `5`,
-when nfold = 1, the IMV will be based on insample prediction instead of out of sample prediction).}
+\item{nfold}{Integer. Number of folds for cross-validation (default = \code{5}).
+With \code{nfold = 1} the IMV is based on in-sample prediction: the models are
+fitted to and evaluated on the same data, so the IMV does not penalize
+overfitting and should not be used to choose between models of different
+complexity. It is mainly useful when the sample is too small for
+cross-validation.}
+
+\item{integration}{Character. Integration method for the predictions:
+\code{"auto"} (default; Genz-Bretz if a standardized loading or the absolute
+value of a residual correlation of .9 or higher is estimated or the sparse
+grid would need more than 20 integration dimensions, sparse grid
+otherwise), \code{"sparse_grid"} or \code{"genz_bretz"}. See \code{\link[=predict_sem]{predict_sem()}}.}
+
+\item{cores}{Integer. Number of CPU cores (default 2). The predictions are
+computed in parallel; results are identical for any number of cores. Use
+\code{cores = 1} when \code{imvsem()} itself runs in parallel. See \code{\link[=predict_sem]{predict_sem()}}.}
 }
 \value{
-A matrix of baseline IMV values for each variable and scale-level imv values ("all").
+A matrix with one row per fold: item-level IMV values, the scale-level
+IMV ("all", the unweighted mean of the item-level IMVs of that fold), and
+the fold number, with attribute \code{"integration"}: a matrix (folds x models)
+of the integration method used for each model in each fold (\code{NA} if the
+model could not be used). A fold is \code{NA} if a model cannot be used
+for prediction in that fold (not converged or improper solution; see
+\code{\link[=predict_sem]{predict_sem()}}), if some of its Genz-Bretz predictions are \code{NA} (see
+\code{\link[=predict_sem]{predict_sem()}}), or if a model cannot be fitted (see Details). The random number
+stream of the session is not changed by \code{seed}.
 }
 \description{
-Computes the Information Measure for Validation (IMV) by comparing two models
+Computes the InterModel Vigorish (IMV) by comparing two models
 across specified variables using cross-validation or in-sample prediction.
+}
+\details{
+The IMV is that of \code{model2} over \code{model1}: positive values mean
+that \code{model2} predicts the held-out responses better. Without \code{model2}, it is
+the IMV of \code{model1} over the prevalence baseline (each item's proportion of 1s
+in the training fold), so positive values mean that \code{model1} predicts better
+than the baseline.
+
+Missing responses: when a model is fitted, persons with a missing response
+on any item of the model are dropped (listwise deletion, the \code{lavaan}
+default for ordered items). Persons in the test fold are still predicted
+from the responses they gave, and the IMV of each item uses the persons who
+answered it.
+
+If a model cannot be fitted or used for prediction in a fold (for example,
+because an item has no 1s or no 0s in that training fold), that fold is \code{NA}
+and a warning reports the first error. If no fold can be fitted, \code{imvsem()} stops with that error.
+
+Different observed variables: each model predicts the items in \code{vary}
+from all of its own observed variables. If \code{model2} includes a variable that
+\code{model1} does not (or the reverse), that variable also adds information for
+predicting the items in \code{vary}, so the IMV then reflects this information as
+well as the model structure. A warning of class
+\code{"imv4sem_indicator_sets"} is given in this case.
+
+Models with residual covariances are supported (see
+\code{\link[=predict_sem]{predict_sem()}}). Warnings about the numerical integration (for example
+class \code{"imv4sem_high_loading"}; see \code{\link[=predict_sem]{predict_sem()}}) are collected over the
+folds and reported once per model. With \code{integration = "auto"}, the message
+that Genz-Bretz integration is used (class \code{"imv4sem_genz_bretz"}) is shown
+once per model, when it first applies.
 }
 \examples{
 # Load necessary libraries
@@ -71,11 +136,14 @@ Hyperac ~~ 1*Hyperac
 PeerProb ~~ 1*PeerProb
 '
 
+\donttest{
 # Calculate IMV between 5-factor model and 6-factor model using out-of-sample prediction
+# (about a minute)
 imv56f <- imvsem(model1 = model_5f, model2 = model_6f, vary = vary, data = data, nfold = 5)
 # Calculate IMV between 5-factor model and 6-factor model using in-sample prediction
 imv56f_in <- imvsem(model1 = model_5f, model2 = model_6f, vary = vary, data = data, nfold = 1)
 # Calculate IMV between 6-factor model and baseline model using out-of-sample prediction
 imv6f_base <- imvsem(model1 = model_6f, vary = vary, data = data, nfold = 5)
+}
 
 }

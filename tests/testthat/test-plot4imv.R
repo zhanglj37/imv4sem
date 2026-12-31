@@ -18,16 +18,17 @@ test_that("plot creates a valid ggplot object", {
     dimnames = list(NULL, c("ad1", "ad2", "ad3", "ad4", "ad5", "all"))
   )
   # Run the function
-  p1 <- plot4imv(imvval_matrix, threshold_item = 0.01, threshold_all = 0.001)
+  p1 <- plot4imv(imvval_matrix)
   # Check if the output is a ggplot object
   expect_s3_class(p1, "ggplot")
 
   # Test Case 2: Input as a vector
-  imvval_vector <- as.matrix(t(c(ad1 = 0.02, ad2 = 0.03, ad3 = 0.05, ad4 = 0.01, all = 0.002)))
+  imvval_vector <- c(ad1 = 0.02, ad2 = 0.03, ad3 = 0.05, ad4 = 0.01, all = 0.002)
   # Run the function
-  p2 <- plot4imv(imvval_vector, threshold_item = 0.01, threshold_all = 0.001)
-  # Check if the output is a ggplot object
+  p2 <- plot4imv(imvval_vector)
+  # Check if the output is a ggplot object with one bar per item
   expect_s3_class(p2, "ggplot")
+  expect_equal(nrow(p2$data), 4)
 
 })
 

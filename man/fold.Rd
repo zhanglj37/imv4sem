@@ -4,7 +4,16 @@
 \alias{fold}
 \title{Supporting function - fold()}
 \usage{
-fold(train, test, model1, model2, vary, varx = NA)
+fold(
+  train,
+  test,
+  model1,
+  model2,
+  vary,
+  varx = NA,
+  integration = c("auto", "sparse_grid", "genz_bretz"),
+  cores = 2
+)
 }
 \arguments{
 \item{train}{Data frame. Training dataset.}
@@ -13,18 +22,27 @@ fold(train, test, model1, model2, vary, varx = NA)
 
 \item{model1}{Character. The first model (lavaan syntax).}
 
-\item{model2}{Character. The second model (lavaan syntax).}
+\item{model2}{Character. The second model (lavaan syntax); the IMV is that
+of \code{model2} over \code{model1}.}
 
-\item{vary}{Character vector. Names of observed variables.}
+\item{vary}{Character vector. Names of the items to predict and score.}
 
-\item{varx}{Character. Optional. Names of covariates (default = `NA`).}
+\item{varx}{Not used (kept for compatibility with imv4sem 1.0.0).}
+
+\item{integration}{Character. Integration method (see \code{\link[=predict_sem]{predict_sem()}}).}
+
+\item{cores}{Integer. Number of CPU cores (default 2; see \code{\link[=predict_sem]{predict_sem()}}).}
 }
 \value{
 A named vector of IMV values for each variable and a summary value ("all").
+All values are \code{NA} if either model cannot be used for prediction (see
+\code{\link[=predict_sem]{predict_sem()}}). Missing responses are dropped item by item. If the two
+models have different observed variables, a warning is given (see
+\code{\link[=imvsem]{imvsem()}}: Details).
 }
 \description{
-Performs cross-validation to compute IMV for two models.
+Computes item- and scale-level IMV for two models in one train/test split.
 }
 \examples{
-# Example usage is covered by higher-level functions imvsem and imv_baseline.
+# Example usage is covered by the higher-level function imvsem.
 }

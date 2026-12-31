@@ -7,7 +7,8 @@
 plot4imv(imvres)
 }
 \arguments{
-\item{imvres}{Matrix or vector. Output from the `imvsem` or `imv_baseline` function.}
+\item{imvres}{Matrix (output of \code{\link[=imvsem]{imvsem()}}) or a named vector of IMV values
+with an element \code{"all"} (one fold).}
 }
 \value{
 A ggplot object showing the item-level IMV bar chart.
@@ -17,8 +18,8 @@ This function calculates the average IMV across all folds and creates a bar char
 for the item-level IMVs. The scale-level IMV is included as a note in the plot.
 }
 \examples{
-# In-sample prediction IMV values
+# Example IMV result
 imvres <- as.matrix(t(c(ad1 = 0.02, ad2 = 0.03, ad3 = 0.05, ad4 = 0.01, all = 0.03)))
-plot(imvres)
+plot4imv(imvres)
 
 }

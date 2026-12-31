@@ -1,24 +1,35 @@
 Package: imv4sem
 Type: Package
-Title: Model comparison using the IMV index for structural equation modeling
-Version: 1.0.0
+Title: Model Comparison Using the InterModel Vigorish for Structural Equation Modeling
+Version: 1.1.0
 Authors@R: c(
     person("Lijin", "Zhang", email = "ljzhang3@stanford.edu", role = c("aut", "cre")) )
-Maintainer: The package maintainer <ljzhang3@stanford.edu>
-Description: Model comparison using the InterModel Vigorish index for structural equation modeling.
+Description: Compares confirmatory factor analysis models with binary items by
+    the InterModel Vigorish (IMV), using leave-item-out predictive probabilities
+    from models fitted with 'lavaan' and k-fold cross-validation. The
+    predictions integrate over the factor scores by sparse-grid quadrature or,
+    for near-deterministic items, by Genz-Bretz integration of the multivariate
+    normal, and can be computed in parallel.
 License: GPL-3
 Encoding: UTF-8
-LazyData: true
 VignetteBuilder: quarto
 Remotes: ben-domingue/imv
 RoxygenNote: 7.3.2
+Roxygen: list(markdown = TRUE)
+Depends: R (>= 3.6.0)
 Imports: 
     lavaan,
+    pbivnorm,
     imv,
+    mvtnorm,
+    parallel,
     stats,
-    ggplot2
+    tools,
+    ggplot2 (>= 3.3.0)
 Suggests: 
     quarto,
     devtools,
-    testthat (>= 3.0.0)
+    pkgload,
+    testthat (>= 3.0.0),
+    withr
 Config/testthat/edition: 3

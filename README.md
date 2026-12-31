@@ -1,73 +1,72 @@
 # imv4sem
 
-The InterModel Vigorish (IMV) index was initially developed to assess predictive performance in logistic regression with binary outcomes. We have since expanded this index for use in structural equation modeling (SEM) for model comparison (Zhang et al., 2023).   Our goal is to develop the `imv4sem` package, which will support model selection and predictive performance evaluation specifically for structural equation models. 
+`imv4sem` compares confirmatory factor analysis (CFA) models with binary items by
+the InterModel Vigorish (IMV; Domingue et al., 2025), following Zhang et al. (2026).
+Models are fitted with `lavaan`; the IMV is computed from k-fold cross-validated,
+leave-item-out predictive probabilities: each response is predicted from the
+person's responses to the other items, integrating over the uncertainty of the
+factor scores. Item-level and scale-level IMVs are reported.
 
-# Example Usage
+## Installation
 
-## Download the package from GitHub
-```
-devtools::install_github('zhanglj37/imv4sem')
+```r
+# install.packages("remotes")
+remotes::install_github("ben-domingue/imv")   # dependency
+remotes::install_github("zhanglj37/imv4sem")
 ```
 
-## Load the package and data
-```
+## Example
+
+```r
 library(imv4sem)
-
-data_path <- system.file("extdata", "BPI.dat", package = "imv4sem")
-data <- read.table(data_path, header = TRUE)
-
-
-# Define the variables to be analyzed
-vary <- colnames(data)
+data <- read.table(system.file("extdata", "BPI.dat", package = "imv4sem"), header = TRUE)
+m1 <- "F =~ NA*ad1 + ad2 + ad3 + ad4 + ad5
+F ~~ 1*F"
+res <- imvsem(model1 = m1, vary = paste0("ad", 1:5), data = data[, paste0("ad", 1:5)], nfold = 5)
+summary_imvsem(res)   # IMV of the one-factor model over the prevalence baseline
+plot4imv(res)
 ```
 
+Items must be coded 0/1 (missing responses as `NA`). Supported are single-group
+CFA models; models with observed covariates are not. See `vignette("Report", package = "imv4sem")` and `NEWS.md`.
 
-## IMV - Comparison between hypothesis model and baseline model (model based on prevalence)
-```
-# Define the first model (6 factors)
-     model_6f <- '
-     AnxDep =~ NA*ad1 + ad2 + ad3 + ad4 + ad5
-     Headstr =~ NA*hs1 + hs2 + hs3 + hs4 + hs5
-     Antisoc =~ NA*as1 + as2 + as3 + as4 + as5 + as6
-     Hyperac =~ NA*hy1 + hy2 + hy3 + hy4 + hy5
-     PeerProb =~ NA*pp1 + pp2 + pp3
-     Depend =~ NA*de1 + de2 + de3 + de4
-     AnxDep ~~ 1*AnxDep
-     Headstr ~~ 1*Headstr
-     Antisoc ~~ 1*Antisoc
-     Hyperac ~~ 1*Hyperac
-     PeerProb ~~ 1*PeerProb
-     Depend ~~ 1*Depend
-     '
+## Computation
 
-imv6f_base <- imvsem(model1 = model_6f, 
-  vary = vary, data = data, nfold = 5)
-plot4imv(imv6f_base)
-```
+The predictions are integrals over the factors, computed by one of two methods
+(argument `integration`):
 
-## IMV - Comparison between two factor structures
-```
-# Define the second model (5 factors)
-     model_5f <- '
-     AnxDep =~ NA*ad1 + ad2 + ad3 + ad4 + ad5
-     Headstr =~ NA*hs1 + hs2 + hs3 + hs4 + hs5
-     Antisoc =~ NA*as1 + as2 + as3 + as4 + as5 + as6
-     Hyperac =~ NA*hy1 + hy2 + hy3 + hy4 + hy5
-     PeerProb =~ NA*pp1 + pp2 + pp3 + de1 + de2 + de3 + de4
-     AnxDep ~~ 1*AnxDep
-     Headstr ~~ 1*Headstr
-     Antisoc ~~ 1*Antisoc
-     Hyperac ~~ 1*Hyperac
-     PeerProb ~~ 1*PeerProb
-     '
+- `"sparse_grid"`: a Gauss-Hermite sparse grid centred at the posterior mode of
+  the factors. Fast: a few seconds to a minute for three factors and 2,000 persons.
+- `"genz_bretz"`: multivariate normal probabilities by the Genz-Bretz algorithm
+  (package `mvtnorm`). Generally more accurate for loadings close to 1, but much slower;
+  with many correlated factors it can take hours.
 
+The default, `"auto"`, uses the sparse grid and switches to Genz-Bretz when a
+standardized loading of .9 or higher is estimated, or when the sparse grid
+would need more than 20 integration dimensions; a message says when this happens. The predictions are computed in
+parallel on `cores` CPU cores (default 2; results are identical for any number of
+cores). Use `cores = 1` if you run `imvsem()` itself in parallel.
 
-imvsem(model1 = model_5f, model2 = model_6f, 
-  vary = vary, data = data, nfold = 5)
+## Version 1.1.0
+
+Version 1.1.0 changes how the predicted probabilities are computed (see
+`NEWS.md`), so IMV values differ from those of version 1.0.0. To reproduce
+results of version 1.0.0:
+
+```r
+remotes::install_github("zhanglj37/imv4sem@v1.0.0")
 ```
 
-Reference: 
+## Use of generative AI
 
-Zhang, L., Kanopka, K., Rahal, C., Ulitzsch, E., Zhang, Z., & Domingue, B. (2023). <i>The InterModel Vigorish for Model Comparison in Confirmatory Factor Analysis with Binary Outcomes.</i> https://doi.org/10.31234/osf.io/tv9bd
+Parts of version 1.1.0 (code, tests and documentation) were developed with the
+assistance of generative AI (Anthropic's Claude, via Claude Code). All
+AI-generated material was reviewed, tested and validated by the author.
 
-Domingue, B. W. (2023). IMV: An R package for InterModel Vigorish. GitHub repository. Retrieved from https://github.com/ben-domingue/imv
+## References
+
+Domingue, B. W., Kanopka, K., Rigos, A., Rahal, C., Faul, J., Freese, J., Stenhaug, B., & Tripathi, A. S. (2025). The InterModel Vigorish (IMV) as a flexible and portable approach for quantifying predictive accuracy with binary outcomes. *PLOS ONE, 20*(3), e0316491. https://doi.org/10.1371/journal.pone.0316491
+
+Zhang, L., Rahal, C., Kanopka, K., Ulitzsch, E., Zhang, Z., & Domingue, B. W. (2026). Evaluating model predictive performance in confirmatory factor analysis with binary outcomes using the InterModel vigorish. *Multivariate Behavioral Research, 61*(5), 745-764. https://doi.org/10.1080/00273171.2026.2645212
+
+Domingue, B. W. (2023). imv: An R package for the InterModel Vigorish. https://github.com/ben-domingue/imv

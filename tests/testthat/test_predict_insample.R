@@ -26,8 +26,11 @@ test_that("predict_insample correctly predicts probabilities", {
   Depend ~~ 1*Depend
   '
 
-  # Call predict_insample
-  yprob <- predict_insample(data = data, model = model, vary = vary)
+  # Call predict_insample. The sparse grid is chosen explicitly: the 6-factor
+  # model estimates a loading above .9 (pp1), for which "auto" would switch to the
+  # much slower Genz-Bretz integration; this test checks the output only.
+  expect_warning(yprob <- predict_insample(data = data, model = model, vary = vary,
+                                          integration = "sparse_grid"), class = "imv4sem_high_loading")
 
   # Test if output is a matrix
   expect_true(is.matrix(yprob), info = "Output should be a matrix.")

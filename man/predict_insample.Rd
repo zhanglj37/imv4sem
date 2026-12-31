@@ -4,7 +4,13 @@
 \alias{predict_insample}
 \title{Supporting function - predict_insample()}
 \usage{
-predict_insample(data, model, vary)
+predict_insample(
+  data,
+  model,
+  vary,
+  integration = c("auto", "sparse_grid", "genz_bretz"),
+  cores = 2
+)
 }
 \arguments{
 \item{data}{Data frame. Dataset used for fitting.}
@@ -12,13 +18,20 @@ predict_insample(data, model, vary)
 \item{model}{Character. CFA model (lavaan syntax).}
 
 \item{vary}{Character vector. Names of observed variables.}
+
+\item{integration}{Character. Integration method (see \code{\link[=predict_sem]{predict_sem()}}).}
+
+\item{cores}{Integer. Number of CPU cores (default 2; see \code{\link[=predict_sem]{predict_sem()}}).}
 }
 \value{
-A matrix of predicted probabilities.
+A matrix of predicted probabilities, with the attribute
+\code{"integration"} (the integration method used).
 }
 \description{
 Predicts probabilities for the dataset used for fitting the CFA model.
+Uses the same leave-item-out, uncertainty-integrated prediction rule as
+\code{\link[=predict_sem]{predict_sem()}}; only the model parameters are estimated in-sample.
 }
 \examples{
-# Example usage is covered by higher-level functions imvsem and imv_baseline.
+# Example usage is covered by the higher-level function imvsem.
 }

@@ -7,13 +7,13 @@
 \method{print}{summary_imvsem}(x, ...)
 }
 \arguments{
-\item{x}{An object of class `summary_imvsem` obtained from summary.imv().}
+\item{x}{An object of class \code{summary_imvsem} obtained from \code{\link[=summary_imvsem]{summary_imvsem()}}.}
 
 \item{...}{Additional arguments (not used).}
 }
 \value{
-printed results for IMV values
+\code{x}, invisibly.
 }
 \description{
-Custom print method for objects of class `summary_imvsem`.
+Custom print method for objects of class \code{summary_imvsem}.
 }

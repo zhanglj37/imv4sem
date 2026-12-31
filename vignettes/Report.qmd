@@ -1,88 +1,180 @@
 ---
-title: "Final Report for the imv4sem package"
+title: "Using the imv4sem package"
 author: "Lijin Zhang"
-format: 
+format:
   html:
     toc: true
     toc-depth: 2
 vignette: >
-  %\VignetteIndexEntry{Final Report for the imv4sem package}
+  %\VignetteIndexEntry{Using the imv4sem package}
   %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
 ---
 ```{r setup, include=FALSE}
-devtools::load_all(".")
+library(imv4sem)
+# scale-level IMV for the text: 3 decimals, or 2 significant digits below 0.01
+fmt_imv <- function(x) if (abs(x) >= 0.01) sprintf("%.3f", x) else format(signif(x, 2), scientific = FALSE)
 ```
 
 
 # Introduction
 
-Structural Equation Modeling (SEM) is a cornerstone of social science research, offering powerful tools for understanding relationships between observed and latent variables (Tarka, 2018). Traditional model comparison metrics, such as the $\Delta \chi^2$ statistic, information criteria (AIC, BIC), and fit indices (CFI, RMSEA), have facilitated widespread adoption of SEM. However, these approaches often fall short in providing actionable insights into model improvement or addressing overfitting tendencies. They predominantly yield binary (yes/no) conclusions about model fit, neglect item-level diagnostics, and fail to prioritize generalizability to new data. Consequently, the research community faces challenges in developing robust and interpretable SEM models.
+Structural Equation Modeling (SEM) is widely used in social science research to study relationships between observed and latent variables (Tarka, 2018). Traditional model comparison metrics, such as the $\Delta \chi^2$ statistic, information criteria (AIC, BIC), and fit indices (CFI, RMSEA), have facilitated widespread adoption of SEM. However, these approaches often fall short in providing actionable insights into model improvement or addressing overfitting tendencies. They predominantly yield binary (yes/no) conclusions about model fit, neglect item-level diagnostics, and fail to prioritize generalizability to new data. Consequently, the research community faces challenges in developing robust and interpretable SEM models.
 
-For binary response models, Domingue et al. (2021) proposed InterModel Vigorish (IMV), a novel metric for quantifying changes in predictive performance between competing models. Unlike traditional methods, IMV emphasizes prediction over explanation, penalizes overfitting, and offers interpretable measures of model improvement. Building on this foundation, Zhang et al. (2023) extended IMV into the SEM framework, specifically for Confirmatory Factor Analysis (CFA) with binary outcomes. This extension demonstrated IMV’s potential to identify model misspecifications, compare baseline and enhanced models, and provide item-level insights through simulations and empirical applications.
+For binary response models, Domingue et al. (2025) proposed the InterModel Vigorish (IMV), a metric for quantifying changes in predictive performance between competing models. Unlike traditional methods, IMV emphasizes prediction over explanation, penalizes overfitting when computed out of sample, and offers interpretable measures of model improvement. Building on this foundation, Zhang et al. (2026) extended IMV into the SEM framework, specifically for Confirmatory Factor Analysis (CFA) with binary outcomes. This extension demonstrated IMV's potential to identify model misspecifications, compare baseline and enhanced models, and provide item-level insights through simulations and empirical applications.
 
-Despite its promise, the adoption of IMV in applied research has been limited by the lack of accessible, user-friendly computational tools. While the `imv` package provides functionality for logistic regression, it cannot be directly extended to support SEM, limiting its applicability in this domain. To bridge this gap, we developed the `imv4sem` package to facilitate the practical implementation of IMV within the SEM framework. This package enables researchers to compute IMV values for comparing models, assess both scale- and item-level performance, and visualize results through intuitive plots. With its comprehensive functionality, `imv4sem` facilitates rigorous evaluation of SEM models, supporting advancements in both theoretical development and applied research. 
+Despite its promise, the adoption of IMV in applied research has been limited by the lack of accessible, user-friendly computational tools. While the `imv` package provides functionality for logistic regression, it cannot be directly extended to support SEM, limiting its applicability in this domain. To bridge this gap, we developed the `imv4sem` package to facilitate the practical implementation of IMV within the SEM framework. This package enables researchers to compute IMV values for comparing models, assess both scale- and item-level performance, and visualize results through intuitive plots.
 
-For a comprehensive overview of the theoretical foundations and simulation studies validating the effectiveness of IMV in SEM, readers should refer to Zhang et al. (2023). In this work, we focus on detailing the structure of the `imv4sem` package and its practical application for computing IMV to facilitate model comparison in SEM.
-
-
- 
-
+For a comprehensive overview of the theoretical foundations and simulation studies validating the effectiveness of IMV in SEM, readers should refer to Zhang et al. (2026). In this work, we focus on detailing the structure of the `imv4sem` package and its practical application for computing IMV to facilitate model comparison in SEM.
 
 ---
 
-# Structure of the Package 
+# Structure of the Package
 
 In SEM model fitting, two aspects are commonly evaluated: how the proposed model performs compared to a baseline model where all items are uncorrelated, and how to choose between two competing model structures. The `imv4sem` package addresses both these needs through its primary function, `imvsem()`, which serves two key purposes:
 
 1. **Comparing Competing Model Structures**: The function is designed to compare two competing model structures to identify the model that best fits the data and enhances predictive accuracy. This feature allows researchers to evaluate how different model specifications influence both predictive performance and interpretability, making it an essential tool for informed model selection in SEM.
 
-2. **Baseline Model Comparison**: If the `model2` parameter is `NULL` or unspecified, it compares a proposed model to a baseline model assuming zero item correlation. This helps assess whether specific relationships improve performance, ensuring the model captures meaningful patterns over noise or overfitting.
+2. **Baseline Model Comparison**: If the `model2` parameter is `NULL` or unspecified, it compares a proposed model to a prevalence baseline, which predicts each item by its proportion of 1s in the training fold (no relations among items). This shows how much the model's structure improves the prediction of the items.
 
 
 The IMV calculation involves several key steps. To streamline the process of calculating IMV, the package also includes some supporting functions:
 
-1. **Data Splitting for Cross-Validation**: The data is divided into training and testing sets for $k$-fold cross-validation. The `fold()` function facilitates this process, allowing users to specify the desired number of folds ($k$). When $k$ is set to 1, IMV values are computed using in-sample predictions rather than out-of-sample predictions.
+1. **Data Splitting for Cross-Validation**: The data is divided into training and testing sets for $k$-fold cross-validation. The number of folds is set by the `nfold` argument of `imvsem()`; `fold()` computes the IMV for one training/test split. When `nfold` is 1, IMV values are computed from in-sample predictions, which do not penalize overfitting.
 
 2. **SEM Analysis**: Structural Equation Modeling (SEM) analysis is conducted on the training dataset using the `cfa()` function, which is imported from the `lavaan` package. This step estimates the parameters of the defined model.
 
-3. **Response Probability Prediction**: Using the parameter estimates obtained from the training dataset, the model predicts responses in the test dataset. The `predict_sem()` function calculates out-of-sample predicted probabilities, while the `predict_insample()` function is used to compute in-sample predicted probabilities.
+3. **Response Probability Prediction**: Using the parameter estimates obtained from the training dataset, the model predicts responses in the test dataset. Each response is predicted from the person's responses to the other items, integrating over the uncertainty of the person's factor scores. The `predict_sem()` function calculates out-of-sample predicted probabilities, while the `predict_insample()` function is used to compute in-sample predicted probabilities.
 
 4. **IMV Calculation**: The predicted probabilities are then transformed into IMV values using the `imv.binary()` function, which is imported from the `imv` package. This final step quantifies the improvement in predictive accuracy, enabling researchers to compare models effectively.
 
-These steps ensure a systematic and efficient workflow for implementing IMV within the SEM framework, seamlessly integrating robust statistical analysis with practical functionality. 
+After the IMV values are computed, `plot4imv()` plots the item-level IMVs as a bar chart with the scale-level IMV as a note, and `summary_imvsem()` averages the IMV values over folds at the scale and item levels.
 
-After obtaining the IMV results, the package offers additional tools to visualize and summarize these findings effectively. The `plot4imv()` function generates clear and intuitive visualizations, allowing researchers to explore patterns and differences in model performance visually. Complementing this, the `summary.imvsem()` function aggregates IMV values across both scale and item levels, providing a comprehensive summary of the results. Together, these tools facilitate efficient diagnosis of model performance, offering insights into the nuances of item-level and scale-level behavior. By combining quantitative metrics with user-friendly visualizations, the package supports a deeper understanding and refinement of SEM models.
+## Computing the Predictions
+
+The predicted probabilities are integrals over the factors. They are computed by one of two methods, chosen with the argument `integration`:
+
+- `"sparse_grid"`: a Gauss-Hermite sparse grid centred at the posterior mode of the factors. This is fast: a few seconds per fold for the models in the example below.
+- `"genz_bretz"`: multivariate normal probabilities by the Genz-Bretz algorithm (package `mvtnorm`). This is generally more accurate for loadings close to 1, but much slower; with many correlated factors it can take hours.
+
+The default, `"auto"`, uses the sparse grid and switches to Genz-Bretz when a standardized loading of .9 or higher is estimated, because the sparse grid can be inaccurate for such nearly deterministic items, or when the sparse grid would need more than 20 integration dimensions. A message says when this happens. The predictions are computed in parallel on `cores` CPU cores (default 2); the results are identical for any number of cores, and more cores reduce the time. Use `cores = 1` if you run `imvsem()` itself in parallel, for example in a simulation study.
 
 ---
 
 # Example Workflow
 
-Here, we present an example to demonstrate how to utilize the features and functionalities of the `imv4sem` package effectively. This example will guide users through the process of setting up the analysis, performing key calculations, and interpreting the results, highlighting the practical applications of the package in SEM research.
+The example uses simulated data, so that the true model is known. The data follow the data-generating model of the simulation study in Zhang et al. (2026): three correlated factors with five binary items each, where three items also load on a second factor.
 
-## Package and Dataset Preparation
-
-The package includes an empirical dataset designed to measure the Behavior Problem Index (BPI), which consists of 28 items. Over time, several competing model structures have been proposed for the BPI scale. In this example, we will demonstrate how to use the `imv4sem` package to evaluate a 6-factor model structure by comparing it to a baseline model with zero item correlations and a competing 5-factor model structure.
-
-```r
-devtools::install_github("zhanglj37/imv4sem")
-```
-
+## Data
 
 ```{r}
-data_path <- system.file("extdata", "BPI.dat", package = "imv4sem")
-data <- read.table(data_path, header = TRUE)
-# Define the variables to be analyzed
-vary <- colnames(data)
+set.seed(2026)
+n <- 1000
+# factor correlations .3
+Phi <- matrix(.3, 3, 3); diag(Phi) <- 1
+# loadings .7 (.5 for x1, x4, x9) and cross-loadings .3: x1 on Fac3, x4 on Fac2, x9 on Fac3
+L <- matrix(0, 15, 3)
+L[1:5, 1] <- c(.5, .7, .7, .5, .7)
+L[6:10, 2] <- c(.7, .7, .7, .5, .7)
+L[11:15, 3] <- .7
+L[1, 3] <- .3; L[4, 2] <- .3; L[9, 3] <- .3
+# latent responses with unit variance, dichotomized at 0
+eta <- matrix(rnorm(n * 3), n, 3) %*% chol(Phi)
+resid_sd <- sqrt(1 - rowSums((L %*% Phi) * L))
+ystar <- eta %*% t(L) + sweep(matrix(rnorm(n * 15), n, 15), 2, resid_sd, "*")
+data <- as.data.frame((ystar > 0) * 1L)
+names(data) <- paste0("x", 1:15)
+vary <- names(data)
 ```
 
 ## Baseline IMV Calculation
 
-### Defining Models
+### Defining the Model
 
-Next, we define the SEM models using `lavaan` syntax so we can conduct SEM analysis using `lavaan` package. The 6-factor Model should be:
+The data-generating model in `lavaan` syntax:
 
 ```{r}
+model_true <- '
+Fac1 =~ x1 + x2 + x3 + x4 + x5
+Fac2 =~ x6 + x7 + x8 + x9 + x10 + x4
+Fac3 =~ x11 + x12 + x13 + x14 + x15 + x1 + x9
+'
+```
+
+### IMV Calculation
+
+To calculate the IMV of `model_true` over the prevalence baseline, `imvsem()` is run with 5-fold cross-validation:
+
+```{r}
+imv_base <- imvsem(model1 = model_true, vary = vary, data = data, nfold = 5)
+```
+
+-   **`model1`**: The model to be evaluated. Since `model2` is not specified, the function compares `model_true` with the prevalence baseline, which ignores the relations among items.
+
+-   **`vary`**: The items that are predicted and scored. They must be columns of `data` and observed variables of the models.
+
+-   **`data`**: The dataset with the item responses, coded 0/1 (missing responses as `NA`). Items are matched to the model by name.
+
+-   **`nfold`**: The number of folds for cross-validation. Here, `nfold = 5` means the data are split into five folds, enabling out-of-sample evaluation of the model's predictive accuracy. With `nfold = 1`, the IMV is computed from in-sample predictions instead; these do not penalize overfitting and are mainly useful when the sample is too small for cross-validation.
+
+###  Visualization
+
+```{r}
+plot4imv(imv_base)
+```
+
+The plot shows the IMV values for all items and notes the scale-level IMV. Compared with the baseline, which ignores the relations among items, the three-factor model improves the prediction of every item. The scale-level IMV of `r fmt_imv(summary_imvsem(imv_base)$scale_imv)` means that a bettor who uses the model's predictions instead of the baseline's could expect a gain of `r fmt_imv(summary_imvsem(imv_base)$scale_imv)` per unit staked when betting on these items.
+
+### Summarizing Results
+
+The scale-level and item-level IMV values, averaged over the folds:
+
+```{r}
+print(summary_imvsem(imv_base))
+```
+
+## IMV for Two Competing Models
+
+### A Misspecified Model
+
+The model `model_omit` omits the cross-loading of `x1` on `Fac3`:
+
+```{r}
+model_omit <- '
+Fac1 =~ x1 + x2 + x3 + x4 + x5
+Fac2 =~ x6 + x7 + x8 + x9 + x10 + x4
+Fac3 =~ x11 + x12 + x13 + x14 + x15 + x9
+'
+```
+
+### IMV Calculation
+
+Next, `model_omit` (`model1`) is compared with `model_true` (`model2`); positive values mean that `model_true` predicts better:
+
+```{r}
+imv_omit <- imvsem(model1 = model_omit, model2 = model_true, vary = vary, data = data, nfold = 5)
+```
+
+### Visualizing and Summarizing Results
+
+```{r}
+plot4imv(imv_omit)
+s_omit <- summary_imvsem(imv_omit)
+print(s_omit)
+```
+
+```{r, include=FALSE}
+top <- s_omit$item_level_imv[order(-s_omit$item_level_imv$IMV), ]
+```
+
+The scale-level IMV of `r fmt_imv(s_omit$scale_imv)` shows that the true model predicts the items better than the model without the cross-loading. The gain is much smaller than over the baseline, because the two models differ in a single parameter. The item-level values show where the misspecification is: the largest gain is for `` `r top$Item[1]` `` (`r fmt_imv(top$IMV[1])`), the item whose cross-loading was omitted, followed by `` `r top$Item[2]` `` (`r fmt_imv(top$IMV[2])`) and `` `r top$Item[3]` `` (`r fmt_imv(top$IMV[3])`).
+
+## A Real-Data Example
+
+The package also includes an empirical dataset, the 28 items of the Behavior Problem Index (BPI), for which several model structures have been proposed. A six-factor model can be compared with the prevalence baseline as follows (not run here):
+
+```{r, eval=FALSE}
+bpi <- read.table(system.file("extdata", "BPI.dat", package = "imv4sem"), header = TRUE)
 model_6f <- '
 AnxDep =~ NA*ad1 + ad2 + ad3 + ad4 + ad5
 Headstr =~ NA*hs1 + hs2 + hs3 + hs4 + hs5
@@ -97,101 +189,23 @@ Hyperac ~~ 1*Hyperac
 PeerProb ~~ 1*PeerProb
 Depend ~~ 1*Depend
 '
+imv6f_base <- imvsem(model1 = model_6f, vary = names(bpi), data = bpi, nfold = 5, cores = 4)
 ```
 
-### IMV Calculation
-
-To calculate the baseline IMV for `model_6f`, we use the `imvsem` function 5-fold. 
-
-```{r}
-library(imv4sem)
-
-imv6f_base <- imvsem(model1 = model_6f, 
-  vary = vary, data = data, nfold = 5)
-```
-
--   **`model1`**:  This parameter specifies the model to be evaluated. In this example, `model_6f` represents the 6-factor model structure for the Behavior Problem Index (BPI). Since `model2` is not specified, the function defaults to comparing the specified model (`model_6f`) against the baseline model, which assumes zero correlation among items.
-
--   **`vary`**: This parameter defines the observed variables in the dataset that are used in the SEM analysis. It should include the names of the columns representing the items or indicators in the model. 
-
--   **`data`**:  This parameter provides the dataset containing the observed variables and any covariates needed for the analysis. The dataset should be structured such that it matches the model's expectations.
-
--   **`nfold`**:  This parameter sets the number of folds for cross-validation. Here, `nfold = 5` means the data will be split into five folds for cross-validation, enabling out-of-sample evaluation of the model's predictive accuracy. If `nfold` were set to 1, the function would compute IMV using in-sample predictions instead.
-
-
-###  Visualization 
-
-```{r}
-plot4imv(imv6f_base)
-```
-
-Here we plot the IMV values for all items and noted the scale-level IMV. In this analysis, the results demonstrate that compared to the baseline model, which ignores item correlations, the 6-factor model significantly improves predictive accuracy. The scale-level IMV value of 0.179 suggests that researchers could achieve an expected gain of 0.179 per unit of effort (e.g., one dollar) invested in predicting these items by incorporating the item correlations through the 6-factor structure. This high return rate indicates that the 6-factor model is effective for capturing the data structure.
-
-### Summarizing Results
-
-We further summarized the scale-level and item-level IMV values as follows:
-
-```{r}
-imv_summary <- summary.imvsem(imv6f_base)
-print(imv_summary)
-```
-
-
-## IMV for Two Competing Models
-
-### Define the 5-factor Model Structure
-
-```{r}
-model_5f <- '
-AnxDep =~ NA*ad1 + ad2 + ad3 + ad4 + ad5
-Headstr =~ NA*hs1 + hs2 + hs3 + hs4 + hs5
-Antisoc =~ NA*as1 + as2 + as3 + as4 + as5 + as6
-Hyperac =~ NA*hy1 + hy2 + hy3 + hy4 + hy5
-PeerProb =~ NA*pp1 + pp2 + pp3 + de1 + de2 + de3 + de4
-AnxDep ~~ 1*AnxDep
-Headstr ~~ 1*Headstr
-Antisoc ~~ 1*Antisoc
-Hyperac ~~ 1*Hyperac
-PeerProb ~~ 1*PeerProb
-'
-```
-
-### IMV Calculation
-
-We can compare `model_5f` and `model_6f` using 5-fold cross-validation. 
-
-```{r}
-imv56f <- imvsem(model1 = model_5f, model2 = model_6f, 
-  vary = vary, data = data, nfold = 5)
-```
-
--   **`model1`**:  This parameter specifies the first model to be evaluated, in this case, the 5-factor model (`model_5f`). It represents one of the competing structures for the Behavior Problem Index (BPI) that will be compared against another model.
-
--   **`model2`**:  This parameter specifies the second model to compare against `model1`. Here, `model_6f` is the 6-factor model structure. The comparison evaluates how the 6-factor model improves model fitting and predictive accuracy relative to the 5-factor model. This helps determine whether the additional factor in `model_6f` contributes meaningful enhancements to the model's performance.
-
-
-### Visualizing and Summarizing Results
-```{r}
-plot4imv(imv56f)
-imv_summary <- summary.imvsem(imv56f)
-print(imv_summary)
-```
-
-The results indicate that the 6-factor model outperforms the 5-factor model in predicting data from this scale, as evidenced by a scale-level IMV value of 0.005. This improvement is particularly pronounced in predicting responses for the items `de1`-`de4` and `pp1`-`pp2`, suggesting that the additional factor in the 6-factor model better captures the underlying relationships within these items.
+In this model, the standardized loading of `pp1` is estimated at about .92 in most folds, so the default `integration = "auto"` switches to Genz-Bretz integration. With six correlated factors, all 28 items are then computed jointly, which took about an hour per fold on four cores. For a quick preliminary result, `integration = "sparse_grid"` takes seconds per fold; in this example, its predicted probabilities differed from those of Genz-Bretz integration by at most about 0.0002.
 
 ---
 
 # Conclusion
 
-The `imv4sem` package provides a comprehensive framework for evaluating and comparing SEM models using the InterModel Vigorish. Its integration with `lavaan` and visualization capabilities makes it a powerful tool for researchers and practitioners working with SEM.
+The `imv4sem` package computes the InterModel Vigorish for comparing CFA models with binary items. Models are fitted with `lavaan`, the predictions are computed by leave-item-out prediction with integration over the factor scores, and the results can be summarized and plotted at the scale and item levels.
 
 ---
 
 # References
 
--   Tarka, P. (2018) An overview of structural equation modeling: its beginnings, historical development, usefulness and controversies in the social sciences. Qual Quant 52, 313–354. https://doi.org/10.1007/s11135-017-0469-8
+-   Domingue, B. W., Kanopka, K., Rigos, A., Rahal, C., Faul, J., Freese, J., Stenhaug, B., & Tripathi, A. S. (2025). The InterModel Vigorish (IMV) as a flexible and portable approach for quantifying predictive accuracy with binary outcomes. *PLOS ONE, 20*(3), e0316491. https://doi.org/10.1371/journal.pone.0316491
 
--   Zhang, L., Kanopka, K., … & Domingue, B. (2023). The InterModel Vigorish for Model Comparison in Confirmatory Factor Analysis with Binary Outcomes. https://doi.org/10.31234/osf.io/tv9bd
+-   Tarka, P. (2018). An overview of structural equation modeling: Its beginnings, historical development, usefulness and controversies in the social sciences. *Quality & Quantity, 52*, 313-354. https://doi.org/10.1007/s11135-017-0469-8
 
--   Domingue, B., Rahal, C., … Tripathi, A. (2021). The InterModel Vigorish  (IMV) as a flexible and portable approach for quantifying predictive accuracy with binary outcomes. https://doi.org/10.31235/osf.io/gu3ap
-
+-   Zhang, L., Rahal, C., Kanopka, K., Ulitzsch, E., Zhang, Z., & Domingue, B. W. (2026). Evaluating model predictive performance in confirmatory factor analysis with binary outcomes using the InterModel vigorish. *Multivariate Behavioral Research, 61*(5), 745-764. https://doi.org/10.1080/00273171.2026.2645212
